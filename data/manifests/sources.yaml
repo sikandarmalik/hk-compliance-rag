@@ -1,0 +1,12 @@
+# Document sources manifest
+# Phase 1: populate with 5-10 public HKMA/SFC PDFs
+#
+# Example entry:
+# - id: hkma-genai-guidance-2025
+#   issuer: HKMA
+#   title: "Guidance on Use of Generative AI"
+#   language: en
+#   s3_key: raw/hkma/hkma-genai-guidance-2025/source.pdf
+#   url: https://www.hkma.gov.hk/...
+
+sources: []

@@ -1,0 +1,20 @@
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    app_env: str = "development"
+    app_name: str = "hk-compliance-rag-api"
+
+    database_url: str = "postgresql+asyncpg://hkrag:hkrag_dev@localhost:5432/hkrag"
+    redis_url: str = "redis://localhost:6379/0"
+
+    s3_endpoint_url: str = "http://localhost:9000"
+    s3_access_key: str = "minioadmin"
+    s3_secret_key: str = "minioadmin"
+    s3_bucket: str = "hk-compliance-rag"
+    s3_region: str = "us-east-1"
+
+
+settings = Settings()
