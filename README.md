@@ -48,3 +48,16 @@ uvicorn app.main:app --reload --port 8000
 ## Phase status
 
 See [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md).
+
+### Phase 1 — Document registry
+
+```bash
+# Seed from manifest (Docker)
+docker exec hk-rag-api python scripts/seed_documents.py
+
+# List documents
+curl http://localhost:8000/v1/documents
+
+# Preview URL
+curl http://localhost:8000/v1/documents/<id>/preview-url
+```

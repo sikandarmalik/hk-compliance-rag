@@ -33,6 +33,9 @@ def create_app() -> FastAPI:
     )
 
     app.include_router(health_router)
+    from app.routes.documents import router as documents_router
+
+    app.include_router(documents_router)
     return app
 
 

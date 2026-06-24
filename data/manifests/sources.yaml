@@ -1,12 +1,21 @@
-# Document sources manifest
-# Phase 1: populate with 5-10 public HKMA/SFC PDFs
-#
-# Example entry:
-# - id: hkma-genai-guidance-2025
-#   issuer: HKMA
-#   title: "Guidance on Use of Generative AI"
-#   language: en
-#   s3_key: raw/hkma/hkma-genai-guidance-2025/source.pdf
-#   url: https://www.hkma.gov.hk/...
+# Public HKMA / SFC document registry for Phase 1 seeding.
+# local_path is relative to REPO_ROOT (data/ when mounted in Docker as /data).
 
-sources: []
+sources:
+  - id: hkma-sample-notice
+    issuer: HKMA
+    title: "Sample Regulatory Notice (local dev PDF)"
+    language: en
+    local_path: raw/hkma/hkma-sample-notice.pdf
+
+  - id: hkma-genai-consumer-protection-2024
+    issuer: HKMA
+    title: "Consumer Protection in respect of Use of Generative AI"
+    language: en
+    url: https://www.hkma.gov.hk/media/eng/doc/key-information/guidelines-and-circular/2024/20241115e1.pdf
+
+  - id: sfc-crypto-guidance-2023
+    issuer: SFC
+    title: "Guidance on Virtual Asset Trading Platform Operators"
+    language: en
+    url: https://apps.sfc.hk/edistributionWeb/api/circular/openFile?lang=en&referenceNo=23EC27

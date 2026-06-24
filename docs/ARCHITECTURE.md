@@ -28,7 +28,7 @@ User query → hybrid retrieve → rerank → generate with citations → audit 
 ## Phase status
 
 - [x] Phase 0: Scaffold (docker-compose, /health, /ready, Alembic schema)
-- [ ] Phase 1: Storage foundation
+- [x] Phase 1: Storage foundation (S3 upload, document registry, presigned preview)
 - [ ] Phase 2: Ingest worker
 - [ ] Phase 3: Basic RAG
 - [ ] Phase 4: Production retrieval (hybrid + rerank + abstain)

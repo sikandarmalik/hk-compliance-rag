@@ -87,7 +87,12 @@ services:
       S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin}
       S3_BUCKET: ${S3_BUCKET:-hk-compliance-rag}
       S3_REGION: ${S3_REGION:-us-east-1}
+      S3_PUBLIC_ENDPOINT_URL: ${S3_PUBLIC_ENDPOINT_URL:-http://localhost:9000}
+      MANIFEST_PATH: /data/manifests/sources.yaml
+      REPO_ROOT: /data
       APP_ENV: ${APP_ENV:-development}
+    volumes:
+      - ../data:/data:ro
     ports:
       - "${API_PORT:-8000}:8000"
     healthcheck:

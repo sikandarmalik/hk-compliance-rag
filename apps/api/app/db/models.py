@@ -36,7 +36,11 @@ class Document(Base):
     language: Mapped[str] = mapped_column(String(8), nullable=False, default="en")
     checksum: Mapped[str | None] = mapped_column(String(128))
     status: Mapped[DocumentStatus] = mapped_column(
-        Enum(DocumentStatus, name="document_status"),
+        Enum(
+            DocumentStatus,
+            name="document_status",
+            values_callable=lambda enum: [item.value for item in enum],
+        ),
         nullable=False,
         default=DocumentStatus.PENDING,
     )
@@ -81,7 +85,11 @@ class IngestJob(Base):
         index=True,
     )
     status: Mapped[IngestJobStatus] = mapped_column(
-        Enum(IngestJobStatus, name="ingest_job_status"),
+        Enum(
+            IngestJobStatus,
+            name="ingest_job_status",
+            values_callable=lambda enum: [item.value for item in enum],
+        ),
         nullable=False,
         default=IngestJobStatus.QUEUED,
     )
