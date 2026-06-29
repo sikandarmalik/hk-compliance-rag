@@ -36,9 +36,15 @@ def mock_repo():
 
 @pytest.fixture
 def client(mock_repo):
+    from app.db.session import get_db
     from app.routes.documents import get_document_repository
 
+    async def _override_db():
+        session = MagicMock()
+        yield session
+
     app.dependency_overrides[get_document_repository] = lambda: mock_repo
+    app.dependency_overrides[get_db] = _override_db
     transport = ASGITransport(app=app)
     yield AsyncClient(transport=transport, base_url="http://test")
     app.dependency_overrides.clear()
@@ -74,7 +80,10 @@ async def test_upload_document(client, mock_repo):
     document = _sample_document()
     mock_repo.create.return_value = document
 
-    with patch("app.routes.documents.upload_bytes") as upload_mock:
+    with (
+        patch("app.routes.documents.upload_bytes") as upload_mock,
+        patch("app.routes.documents.trigger_document_ingest", new_callable=AsyncMock) as ingest_mock,
+    ):
         response = await client.post(
             "/v1/documents/upload",
             data={
@@ -89,3 +98,4 @@ async def test_upload_document(client, mock_repo):
     assert response.status_code == 201
     upload_mock.assert_called_once()
     mock_repo.create.assert_awaited_once()
+    ingest_mock.assert_awaited_once()

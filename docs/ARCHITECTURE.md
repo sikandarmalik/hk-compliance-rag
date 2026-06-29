@@ -29,7 +29,8 @@ User query → hybrid retrieve → rerank → generate with citations → audit 
 
 - [x] Phase 0: Scaffold (docker-compose, /health, /ready, Alembic schema)
 - [x] Phase 1: Storage foundation (S3 upload, document registry, presigned preview)
-- [ ] Phase 2: Ingest worker
+- [x] Phase 2A: Ingest worker (ARQ, parse, chunk, structured job errors)
+- [ ] Phase 2B: Embeddings
 - [ ] Phase 3: Basic RAG
 - [ ] Phase 4: Production retrieval (hybrid + rerank + abstain)
 - [ ] Phase 5: Frontend

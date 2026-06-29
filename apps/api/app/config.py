@@ -18,5 +18,10 @@ class Settings(BaseSettings):
     s3_region: str = "us-east-1"
     s3_presign_expiry_seconds: int = 900
 
+    ingest_min_extract_chars: int = 200
+    ingest_chunk_max_chars: int = 4000
+    ingest_chunk_overlap_chars: int = 200
+    ingest_arq_max_tries: int = 3
+
 
 settings = Settings()

@@ -13,6 +13,8 @@ from app.schemas.documents import (
     DocumentUploadResponse,
     PresignedUrlResponse,
 )
+from app.schemas.ingest import IngestTriggerResponse
+from app.routes.ingest_trigger import trigger_document_ingest
 from app.storage.s3 import (
     build_raw_s3_key,
     generate_presigned_get_url,
@@ -73,6 +75,23 @@ async def get_document_preview_url(
     )
 
 
+@router.post(
+    "/{document_id}/ingest",
+    response_model=IngestTriggerResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def ingest_document(
+    document_id: UUID,
+    session: AsyncSession = Depends(get_db),
+) -> IngestTriggerResponse:
+    job_id, job_status = await trigger_document_ingest(session, document_id)
+    return IngestTriggerResponse(
+        job_id=job_id,
+        document_id=document_id,
+        status=job_status,
+    )
+
+
 @router.post("/upload", response_model=DocumentUploadResponse, status_code=status.HTTP_201_CREATED)
 async def upload_document(
     file: UploadFile = File(...),
@@ -81,6 +100,7 @@ async def upload_document(
     title: str = Form(...),
     language: str = Form(default="en"),
     repo: DocumentRepository = Depends(get_document_repository),
+    session: AsyncSession = Depends(get_db),
 ) -> DocumentUploadResponse:
     metadata = DocumentCreateMetadata(
         doc_id=doc_id,
@@ -124,4 +144,5 @@ async def upload_document(
         language=metadata.language,
         checksum=checksum,
     )
+    await trigger_document_ingest(session, document.id)
     return DocumentUploadResponse(document=DocumentResponse.model_validate(document))

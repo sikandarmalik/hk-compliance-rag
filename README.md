@@ -52,6 +52,9 @@ See [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md).
 ### Phase 1 — Document registry
 
 ```bash
+# Fetch PDFs on host (before seed)
+python3 scripts/fetch_sources.py
+
 # Seed from manifest (Docker)
 docker exec hk-rag-api python scripts/seed_documents.py
 
@@ -61,3 +64,18 @@ curl http://localhost:8000/v1/documents
 # Preview URL
 curl http://localhost:8000/v1/documents/<id>/preview-url
 ```
+
+### Phase 2A — Ingest pipeline
+
+```bash
+# Seed + queue ingest for all pending documents
+docker exec hk-rag-api python scripts/seed_documents.py --ingest
+
+# Or ingest a single document
+curl -X POST http://localhost:8000/v1/documents/<id>/ingest
+
+# Poll job status
+curl http://localhost:8000/v1/ingest-jobs/<job_id>
+```
+
+Stack runs `hk-rag-worker` (ARQ) alongside the API. Documents move `pending → indexing → indexed`.

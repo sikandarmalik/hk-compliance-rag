@@ -18,7 +18,9 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.config import settings
+from app.db.models import DocumentStatus
 from app.db.repository import DocumentRepository
+from app.services.ingest import IngestScheduleError, schedule_document_ingest
 from app.storage.s3 import build_raw_s3_key, sha256_hex, upload_bytes
 
 DEFAULT_MANIFEST = Path(os.environ.get("MANIFEST_PATH", "/data/manifests/sources.yaml"))
@@ -58,7 +60,7 @@ def resolve_pdf_bytes(source: dict, repo_root: Path) -> bytes:
     return data
 
 
-async def seed(manifest_path: Path, repo_root: Path, dry_run: bool) -> int:
+async def seed(manifest_path: Path, repo_root: Path, dry_run: bool, ingest: bool) -> int:
     sources = load_manifest(manifest_path)
     if not sources:
         print("No sources in manifest.")
@@ -109,8 +111,30 @@ async def seed(manifest_path: Path, repo_root: Path, dry_run: bool) -> int:
             print(f"seed  {doc_id} -> {s3_key}")
             created += 1
 
+    if ingest and not dry_run:
+        scheduled = await _ingest_pending(session_factory)
+        print(f"Ingest scheduled for {scheduled} pending document(s).")
+        from app.queue.enqueue import close_arq_pool
+
+        await close_arq_pool()
+
     await engine.dispose()
     return created
+
+
+async def _ingest_pending(session_factory) -> int:
+    scheduled = 0
+    async with session_factory() as session:
+        repo = DocumentRepository(session)
+        pending, _ = await repo.list_documents(status=DocumentStatus.PENDING, limit=500)
+        for document in pending:
+            try:
+                await schedule_document_ingest(session, document.id)
+                print(f"ingest queued {document.s3_key}")
+                scheduled += 1
+            except IngestScheduleError as exc:
+                print(f"ingest skip {document.s3_key}: {exc.code}")
+    return scheduled
 
 
 def main() -> None:
@@ -126,6 +150,11 @@ def main() -> None:
         default=None,
     )
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument(
+        "--ingest",
+        action="store_true",
+        help="Queue ingest jobs for all pending documents after seeding",
+    )
     args = parser.parse_args()
 
     manifest_path = args.manifest or DEFAULT_MANIFEST
@@ -139,7 +168,7 @@ def main() -> None:
     if not manifest_path.is_file():
         raise SystemExit(f"Manifest not found: {manifest_path}")
 
-    count = asyncio.run(seed(manifest_path, repo_root, args.dry_run))
+    count = asyncio.run(seed(manifest_path, repo_root, args.dry_run, args.ingest))
     print(f"Done. created={count}")
 
 
