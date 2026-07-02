@@ -79,3 +79,19 @@ curl http://localhost:8000/v1/ingest-jobs/<job_id>
 ```
 
 Stack runs `hk-rag-worker` (ARQ) alongside the API. Documents move `pending → indexing → indexed`.
+
+### Phase 2B — Embeddings
+
+Set `OPENAI_API_KEY` in `infra/.env` (and restart worker). After ingest, embeddings are queued automatically.
+
+```bash
+# Embed all indexed docs missing vectors
+docker exec hk-rag-api python scripts/seed_documents.py --embed
+
+# Or embed a single document
+curl -X POST http://localhost:8000/v1/documents/<id>/embed
+
+# Verify in Postgres (all chunks should have non-null embedding)
+docker exec hk-rag-postgres psql -U hkrag -d hkrag -c \
+  "SELECT COUNT(*) AS total, COUNT(embedding) AS embedded FROM chunks;"
+```

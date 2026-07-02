@@ -23,3 +23,8 @@ class IngestTriggerResponse(BaseModel):
     job_id: UUID
     document_id: UUID
     status: str
+
+
+class EmbedTriggerResponse(BaseModel):
+    document_id: UUID
+    status: str

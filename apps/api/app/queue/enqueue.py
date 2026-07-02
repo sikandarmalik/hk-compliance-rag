@@ -29,3 +29,8 @@ async def enqueue_ingest(*, document_id: uuid.UUID, job_id: uuid.UUID) -> None:
         str(document_id),
         str(job_id),
     )
+
+
+async def enqueue_embed(*, document_id: uuid.UUID) -> None:
+    pool = await get_arq_pool()
+    await pool.enqueue_job("embed_document", str(document_id))

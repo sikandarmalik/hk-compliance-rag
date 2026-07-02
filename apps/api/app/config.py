@@ -23,5 +23,11 @@ class Settings(BaseSettings):
     ingest_chunk_overlap_chars: int = 200
     ingest_arq_max_tries: int = 3
 
+    openai_api_key: str | None = None
+    embedding_model: str = "text-embedding-3-small"
+    embedding_dimensions: int = 1536
+    embed_batch_size: int = 64
+    embed_auto_enqueue: bool = True
+
 
 settings = Settings()

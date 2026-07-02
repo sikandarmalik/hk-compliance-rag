@@ -12,7 +12,7 @@ A compliance research assistant that answers questions with mandatory citations 
 |-------|------------|------|
 | Web | Next.js 15 | Chat UI, citations, admin |
 | API | FastAPI | `/v1/chat`, ingest, audit |
-| Worker | ARQ + Redis | Async PDF ingest pipeline |
+| Worker | ARQ + Redis | Async PDF ingest + embedding pipeline |
 | Storage | S3 / MinIO | Raw + processed documents |
 | Database | Postgres + pgvector | Metadata, chunks, audit |
 | Observability | Langfuse + structlog | Traces and logs |
@@ -30,7 +30,7 @@ User query → hybrid retrieve → rerank → generate with citations → audit 
 - [x] Phase 0: Scaffold (docker-compose, /health, /ready, Alembic schema)
 - [x] Phase 1: Storage foundation (S3 upload, document registry, presigned preview)
 - [x] Phase 2A: Ingest worker (ARQ, parse, chunk, structured job errors)
-- [ ] Phase 2B: Embeddings
+- [x] Phase 2B: Embeddings (OpenAI, auto-enqueue after ingest, HNSW index)
 - [ ] Phase 3: Basic RAG
 - [ ] Phase 4: Production retrieval (hybrid + rerank + abstain)
 - [ ] Phase 5: Frontend

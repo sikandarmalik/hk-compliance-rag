@@ -13,8 +13,9 @@ from app.schemas.documents import (
     DocumentUploadResponse,
     PresignedUrlResponse,
 )
-from app.schemas.ingest import IngestTriggerResponse
+from app.schemas.ingest import EmbedTriggerResponse, IngestTriggerResponse
 from app.routes.ingest_trigger import trigger_document_ingest
+from app.routes.embed_trigger import trigger_document_embed
 from app.storage.s3 import (
     build_raw_s3_key,
     generate_presigned_get_url,
@@ -87,6 +88,22 @@ async def ingest_document(
     job_id, job_status = await trigger_document_ingest(session, document_id)
     return IngestTriggerResponse(
         job_id=job_id,
+        document_id=document_id,
+        status=job_status,
+    )
+
+
+@router.post(
+    "/{document_id}/embed",
+    response_model=EmbedTriggerResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def embed_document_route(
+    document_id: UUID,
+    session: AsyncSession = Depends(get_db),
+) -> EmbedTriggerResponse:
+    job_status = await trigger_document_embed(session, document_id)
+    return EmbedTriggerResponse(
         document_id=document_id,
         status=job_status,
     )

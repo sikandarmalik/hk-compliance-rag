@@ -18,6 +18,8 @@ TRANSIENT_ERROR_CODES = frozenset(
         "s3_unavailable",
         "db_transient",
         "redis_unavailable",
+        "embed_rate_limit",
+        "embed_api_unavailable",
     }
 )
 
@@ -28,5 +30,8 @@ PERMANENT_ERROR_CODES = frozenset(
         "parse_low_quality",
         "unsupported_encryption",
         "document_not_found",
+        "embed_api_key_missing",
+        "embed_api_error",
+        "embed_dimension_mismatch",
     }
 )

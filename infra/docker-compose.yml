@@ -91,6 +91,10 @@ services:
       MANIFEST_PATH: /data/manifests/sources.yaml
       REPO_ROOT: /data
       APP_ENV: ${APP_ENV:-development}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-3-small}
+      EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-1536}
+      EMBED_BATCH_SIZE: ${EMBED_BATCH_SIZE:-64}
     volumes:
       - ../data:/data:ro
     ports:
@@ -127,6 +131,10 @@ services:
       S3_BUCKET: ${S3_BUCKET:-hk-compliance-rag}
       S3_REGION: ${S3_REGION:-us-east-1}
       APP_ENV: ${APP_ENV:-development}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-3-small}
+      EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-1536}
+      EMBED_BATCH_SIZE: ${EMBED_BATCH_SIZE:-64}
 
 volumes:
   postgres_data:

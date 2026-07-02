@@ -13,6 +13,7 @@ from app.db.session import async_session_factory
 from app.ingest.chunker import chunk_blocks
 from app.ingest.errors import IngestError
 from app.ingest.parser import parse_pdf
+from app.queue.enqueue import enqueue_embed
 from app.storage.s3 import (
     build_processed_s3_key,
     download_bytes,
@@ -194,6 +195,13 @@ async def run_ingest(*, document_id: uuid.UUID, job_id: uuid.UUID, attempt: int 
             job_id=str(job_id),
             chunks=len(drafts),
         )
+
+        if settings.embed_auto_enqueue:
+            if settings.openai_api_key:
+                await enqueue_embed(document_id=document_id)
+                logger.info("embed_queued", document_id=str(document_id))
+            else:
+                logger.warning("embed_skipped_no_api_key", document_id=str(document_id))
 
 
 async def _fail_job(

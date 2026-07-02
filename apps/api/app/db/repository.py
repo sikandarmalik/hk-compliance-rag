@@ -176,3 +176,21 @@ class ChunkRepository:
             select(Chunk).where(Chunk.document_id == document_id)
         )
         return len(result.scalars().all())
+
+    async def list_missing_embeddings(self, document_id: uuid.UUID) -> list[Chunk]:
+        result = await self.session.execute(
+            select(Chunk)
+            .where(Chunk.document_id == document_id, Chunk.embedding.is_(None))
+            .order_by(Chunk.chunk_index)
+        )
+        return list(result.scalars().all())
+
+    async def update_embeddings_batch(
+        self,
+        pairs: list[tuple[uuid.UUID, list[float]]],
+    ) -> None:
+        for chunk_id, vector in pairs:
+            chunk = await self.session.get(Chunk, chunk_id)
+            if chunk is not None:
+                chunk.embedding = vector
+        await self.session.commit()
