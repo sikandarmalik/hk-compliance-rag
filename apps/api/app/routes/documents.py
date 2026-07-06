@@ -16,9 +16,9 @@ from app.schemas.documents import (
 from app.schemas.ingest import EmbedTriggerResponse, IngestTriggerResponse
 from app.routes.ingest_trigger import trigger_document_ingest
 from app.routes.embed_trigger import trigger_document_embed
-from app.storage.s3 import (
-    build_raw_s3_key,
-    generate_presigned_get_url,
+from app.storage.blob import (
+    build_raw_blob_key,
+    generate_blob_sas_url,
     sha256_hex,
     upload_bytes,
 )
@@ -68,11 +68,11 @@ async def get_document_preview_url(
     if document is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="document_not_found")
 
-    url = generate_presigned_get_url(key=document.s3_key)
+    url = generate_blob_sas_url(key=document.s3_key)
     return PresignedUrlResponse(
         document_id=document.id,
         url=url,
-        expires_in_seconds=settings.s3_presign_expiry_seconds,
+        expires_in_seconds=settings.azure_sas_expiry_seconds,
     )
 
 
@@ -138,10 +138,10 @@ async def upload_document(
     if len(data) > MAX_UPLOAD_BYTES:
         raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="file_too_large")
 
-    s3_key = build_raw_s3_key(metadata.issuer, metadata.doc_id)
+    blob_key = build_raw_blob_key(metadata.issuer, metadata.doc_id)
     checksum = sha256_hex(data)
 
-    existing = await repo.get_by_s3_key(s3_key)
+    existing = await repo.get_by_s3_key(blob_key)
     if existing is not None:
         if existing.checksum == checksum:
             return DocumentUploadResponse(
@@ -153,9 +153,9 @@ async def upload_document(
             detail="document_id_exists_with_different_checksum",
         )
 
-    upload_bytes(key=s3_key, data=data)
+    upload_bytes(key=blob_key, data=data)
     document = await repo.create(
-        s3_key=s3_key,
+        s3_key=blob_key,
         issuer=metadata.issuer,
         title=metadata.title,
         language=metadata.language,

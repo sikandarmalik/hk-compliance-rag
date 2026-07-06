@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Seed documents from data/manifests/sources.yaml into S3 + Postgres."""
+"""Seed documents from data/manifests/sources.yaml into Azure Blob + Postgres."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ from app.db.models import DocumentStatus
 from app.db.repository import DocumentRepository
 from app.services.embed import EmbedScheduleError, schedule_document_embed
 from app.services.ingest import IngestScheduleError, schedule_document_ingest
-from app.storage.s3 import build_raw_s3_key, sha256_hex, upload_bytes
+from app.storage.blob import build_raw_blob_key, sha256_hex, upload_bytes
 
 DEFAULT_MANIFEST = Path(os.environ.get("MANIFEST_PATH", "/data/manifests/sources.yaml"))
 DEFAULT_REPO_ROOT = Path(os.environ.get("REPO_ROOT", "/data"))
@@ -78,9 +78,9 @@ async def seed(manifest_path: Path, repo_root: Path, dry_run: bool, ingest: bool
             issuer = source["issuer"]
             title = source["title"]
             language = source.get("language", "en")
-            s3_key = build_raw_s3_key(issuer, doc_id)
+            blob_key = build_raw_blob_key(issuer, doc_id)
 
-            existing = await repo.get_by_s3_key(s3_key)
+            existing = await repo.get_by_s3_key(blob_key)
             try:
                 pdf_bytes = resolve_pdf_bytes(source, repo_root)
             except Exception as exc:  # noqa: BLE001
@@ -96,20 +96,20 @@ async def seed(manifest_path: Path, repo_root: Path, dry_run: bool, ingest: bool
                 continue
 
             if dry_run:
-                print(f"dry   {doc_id} -> {s3_key} ({len(pdf_bytes)} bytes)")
+                print(f"dry   {doc_id} -> {blob_key} ({len(pdf_bytes)} bytes)")
                 created += 1
                 continue
 
-            upload_bytes(key=s3_key, data=pdf_bytes)
+            upload_bytes(key=blob_key, data=pdf_bytes)
             await repo.create(
-                s3_key=s3_key,
+                s3_key=blob_key,
                 issuer=issuer,
                 title=title,
                 language=language,
                 checksum=checksum,
                 doc_id=uuid.uuid5(uuid.NAMESPACE_URL, f"hk-compliance-rag:{doc_id}"),
             )
-            print(f"seed  {doc_id} -> {s3_key}")
+            print(f"seed  {doc_id} -> {blob_key}")
             created += 1
 
     if ingest and not dry_run:

@@ -3,7 +3,7 @@ import uuid
 from datetime import UTC, datetime
 
 import structlog
-from botocore.exceptions import BotoCoreError, ClientError
+from azure.core.exceptions import AzureError
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.config import settings
@@ -14,10 +14,11 @@ from app.ingest.chunker import chunk_blocks
 from app.ingest.errors import IngestError
 from app.ingest.parser import parse_pdf
 from app.queue.enqueue import enqueue_embed
-from app.storage.s3 import (
-    build_processed_s3_key,
+from app.search.client import delete_chunks_for_document
+from app.storage.blob import (
+    build_processed_blob_key,
     download_bytes,
-    parse_raw_s3_key,
+    parse_raw_blob_key,
     upload_text,
 )
 
@@ -46,7 +47,7 @@ async def run_ingest(*, document_id: uuid.UUID, job_id: uuid.UUID, attempt: int 
         await doc_repo.update_status(document_id, DocumentStatus.INDEXING)
 
         try:
-            _issuer_slug, doc_slug = parse_raw_s3_key(document.s3_key)
+            _issuer_slug, doc_slug = parse_raw_blob_key(document.s3_key)
         except ValueError as exc:
             await _fail_job(
                 job_repo,
@@ -62,8 +63,8 @@ async def run_ingest(*, document_id: uuid.UUID, job_id: uuid.UUID, attempt: int 
 
         try:
             pdf_bytes = download_bytes(key=document.s3_key)
-        except (ClientError, BotoCoreError) as exc:
-            code = "s3_timeout" if "timeout" in str(exc).lower() else "s3_unavailable"
+        except AzureError as exc:
+            code = "blob_timeout" if "timeout" in str(exc).lower() else "blob_unavailable"
             if attempt < settings.ingest_arq_max_tries:
                 raise IngestError("download", code, str(exc), retryable=True) from exc
             await _fail_job(
@@ -146,19 +147,20 @@ async def run_ingest(*, document_id: uuid.UUID, job_id: uuid.UUID, attempt: int 
         }
 
         try:
+            delete_chunks_for_document(str(document_id))
             await chunk_repo.delete_for_document(document_id)
             await chunk_repo.bulk_create(document_id=document_id, drafts=drafts)
 
             upload_text(
-                key=build_processed_s3_key(document.issuer, doc_slug, "chunks.json"),
+                key=build_processed_blob_key(document.issuer, doc_slug, "chunks.json"),
                 text=json.dumps(chunks_payload, ensure_ascii=False),
             )
             upload_text(
-                key=build_processed_s3_key(document.issuer, doc_slug, "parse_meta.json"),
+                key=build_processed_blob_key(document.issuer, doc_slug, "parse_meta.json"),
                 text=json.dumps(parse_meta, ensure_ascii=False),
             )
-        except (ClientError, BotoCoreError) as exc:
-            code = "s3_timeout" if "timeout" in str(exc).lower() else "s3_unavailable"
+        except AzureError as exc:
+            code = "blob_timeout" if "timeout" in str(exc).lower() else "blob_unavailable"
             if attempt < settings.ingest_arq_max_tries:
                 raise IngestError("persist", code, str(exc), retryable=True) from exc
             await _fail_job(
@@ -197,11 +199,11 @@ async def run_ingest(*, document_id: uuid.UUID, job_id: uuid.UUID, attempt: int 
         )
 
         if settings.embed_auto_enqueue:
-            if settings.openai_api_key:
+            if settings.azure_openai_configured and settings.azure_search_configured:
                 await enqueue_embed(document_id=document_id)
                 logger.info("embed_queued", document_id=str(document_id))
             else:
-                logger.warning("embed_skipped_no_api_key", document_id=str(document_id))
+                logger.warning("embed_skipped_azure_not_configured", document_id=str(document_id))
 
 
 async def _fail_job(

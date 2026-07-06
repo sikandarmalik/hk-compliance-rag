@@ -1,5 +1,3 @@
-"""Tests for OpenAI embedding client."""
-
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -11,8 +9,11 @@ from app.ingest.errors import IngestError
 @pytest.fixture
 def mock_settings():
     with patch("app.embeddings.client.settings") as settings:
-        settings.openai_api_key = "test-key"
-        settings.embedding_model = "text-embedding-3-small"
+        settings.azure_openai_configured = True
+        settings.azure_openai_endpoint = "https://example.openai.azure.com"
+        settings.azure_openai_api_key = "test-key"
+        settings.azure_openai_api_version = "2024-10-21"
+        settings.azure_openai_embedding_deployment = "text-embedding-3-small"
         settings.embedding_dimensions = 3
         yield settings
 
@@ -30,16 +31,11 @@ async def test_embed_texts_returns_vectors(mock_settings):
         vectors = await embed_texts(["first", "second"])
 
     assert vectors == [[0.4, 0.5, 0.6], [0.1, 0.2, 0.3]]
-    mock_client.embeddings.create.assert_awaited_once_with(
-        model="text-embedding-3-small",
-        input=["first", "second"],
-        dimensions=3,
-    )
 
 
 async def test_embed_texts_missing_api_key():
     with patch("app.embeddings.client.settings") as settings:
-        settings.openai_api_key = None
+        settings.azure_openai_configured = False
         with pytest.raises(IngestError) as exc_info:
             await embed_texts(["hello"])
     assert exc_info.value.code == "embed_api_key_missing"

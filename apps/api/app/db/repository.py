@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import Chunk, Document, DocumentStatus, IngestJob, IngestJobStatus
+from app.db.models import AuditLog, Chunk, Document, DocumentStatus, IngestJob, IngestJobStatus
 from app.ingest.chunker import ChunkDraft
 
 
@@ -165,7 +165,7 @@ class ChunkRepository:
                     chunk_index=draft.chunk_index,
                     content=draft.content,
                     metadata_json=draft.metadata_json,
-                    embedding=None,
+                    search_indexed_at=None,
                 )
             )
         await self.session.commit()
@@ -177,20 +177,69 @@ class ChunkRepository:
         )
         return len(result.scalars().all())
 
-    async def list_missing_embeddings(self, document_id: uuid.UUID) -> list[Chunk]:
+    async def list_for_document(self, document_id: uuid.UUID) -> list[Chunk]:
         result = await self.session.execute(
             select(Chunk)
-            .where(Chunk.document_id == document_id, Chunk.embedding.is_(None))
+            .where(Chunk.document_id == document_id)
             .order_by(Chunk.chunk_index)
         )
         return list(result.scalars().all())
 
-    async def update_embeddings_batch(
-        self,
-        pairs: list[tuple[uuid.UUID, list[float]]],
-    ) -> None:
-        for chunk_id, vector in pairs:
+    async def list_missing_search_index(self, document_id: uuid.UUID) -> list[Chunk]:
+        result = await self.session.execute(
+            select(Chunk)
+            .where(Chunk.document_id == document_id, Chunk.search_indexed_at.is_(None))
+            .order_by(Chunk.chunk_index)
+        )
+        return list(result.scalars().all())
+
+    async def mark_search_indexed_batch(self, chunk_ids: list[uuid.UUID]) -> None:
+        now = datetime.now(UTC)
+        for chunk_id in chunk_ids:
             chunk = await self.session.get(Chunk, chunk_id)
             if chunk is not None:
-                chunk.embedding = vector
+                chunk.search_indexed_at = now
         await self.session.commit()
+
+    async def mark_search_unindexed_batch(self, chunk_ids: list[uuid.UUID]) -> None:
+        for chunk_id in chunk_ids:
+            chunk = await self.session.get(Chunk, chunk_id)
+            if chunk is not None:
+                chunk.search_indexed_at = None
+        await self.session.commit()
+
+
+class AuditLogRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def create(
+        self,
+        *,
+        query: str,
+        persona: str | None,
+        chunk_ids: list[str],
+        prompt_version: str,
+        latency_ms: int,
+        trace_id: str | None = None,
+        outcome: str | None = None,
+        abstain_reason: str | None = None,
+        safety_category: str | None = None,
+        retrieval_metadata: dict | None = None,
+    ) -> AuditLog:
+        audit_log = AuditLog(
+            query=query,
+            persona=persona,
+            chunk_ids=chunk_ids,
+            prompt_version=prompt_version,
+            latency_ms=latency_ms,
+            trace_id=trace_id,
+            outcome=outcome,
+            abstain_reason=abstain_reason,
+            safety_category=safety_category,
+            retrieval_metadata=retrieval_metadata,
+        )
+        self.session.add(audit_log)
+        await self.session.commit()
+        await self.session.refresh(audit_log)
+        return audit_log

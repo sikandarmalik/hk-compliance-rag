@@ -17,8 +17,10 @@ class EmbedScheduleError(Exception):
 
 
 async def schedule_document_embed(session: AsyncSession, document_id: uuid.UUID) -> None:
-    if not settings.openai_api_key:
+    if not settings.azure_openai_configured:
         raise EmbedScheduleError("embed_api_key_missing")
+    if not settings.azure_search_configured:
+        raise EmbedScheduleError("search_not_configured")
 
     doc_repo = DocumentRepository(session)
     chunk_repo = ChunkRepository(session)
@@ -30,7 +32,7 @@ async def schedule_document_embed(session: AsyncSession, document_id: uuid.UUID)
     if document.status != DocumentStatus.INDEXED:
         raise EmbedScheduleError("document_not_embeddible")
 
-    missing = await chunk_repo.list_missing_embeddings(document_id)
+    missing = await chunk_repo.list_missing_search_index(document_id)
     if not missing:
         raise EmbedScheduleError("document_already_embedded")
 

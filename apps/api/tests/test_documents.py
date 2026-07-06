@@ -67,12 +67,12 @@ async def test_preview_url_for_document(client, mock_repo):
     document = _sample_document()
     mock_repo.get_by_id.return_value = document
 
-    with patch("app.routes.documents.generate_presigned_get_url", return_value="http://localhost:9000/preview"):
+    with patch("app.routes.documents.generate_blob_sas_url", return_value="http://localhost:10000/preview"):
         response = await client.get(f"/v1/documents/{document.id}/preview-url")
 
     assert response.status_code == 200
     body = response.json()
-    assert body["url"] == "http://localhost:9000/preview"
+    assert body["url"] == "http://localhost:10000/preview"
     assert body["document_id"] == str(document.id)
 
 

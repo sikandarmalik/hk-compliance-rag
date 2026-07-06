@@ -14,12 +14,13 @@ class IngestError(Exception):
 
 TRANSIENT_ERROR_CODES = frozenset(
     {
-        "s3_timeout",
-        "s3_unavailable",
+        "blob_timeout",
+        "blob_unavailable",
         "db_transient",
         "redis_unavailable",
         "embed_rate_limit",
         "embed_api_unavailable",
+        "search_transient",
     }
 )
 

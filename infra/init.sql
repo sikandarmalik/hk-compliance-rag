@@ -1,1 +1,1 @@
-CREATE EXTENSION IF NOT EXISTS vector;
+-- Postgres bootstrap for HK Compliance RAG (metadata + audit only).

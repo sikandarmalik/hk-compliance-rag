@@ -24,7 +24,7 @@ python3 scripts/fetch_sources.py
 python3 scripts/fetch_sources.py --force
 ```
 
-### Seed into S3 + Postgres
+### Seed into Azure Blob + Postgres
 
 ```bash
 # Docker API running (pnpm hk-rag:up from monorepo root)

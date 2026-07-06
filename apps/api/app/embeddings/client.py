@@ -1,18 +1,22 @@
-from openai import APIConnectionError, APIStatusError, AsyncOpenAI, RateLimitError
+from openai import APIConnectionError, APIStatusError, AsyncAzureOpenAI, RateLimitError
 
 from app.config import settings
 from app.ingest.errors import IngestError
 
 
-def _client() -> AsyncOpenAI:
-    if not settings.openai_api_key:
+def _client() -> AsyncAzureOpenAI:
+    if not settings.azure_openai_configured:
         raise IngestError(
             "embed",
             "embed_api_key_missing",
-            "OPENAI_API_KEY is not configured",
+            "Azure OpenAI is not configured",
             retryable=False,
         )
-    return AsyncOpenAI(api_key=settings.openai_api_key)
+    return AsyncAzureOpenAI(
+        azure_endpoint=settings.azure_openai_endpoint,
+        api_key=settings.azure_openai_api_key,
+        api_version=settings.azure_openai_api_version,
+    )
 
 
 async def embed_texts(texts: list[str]) -> list[list[float]]:
@@ -22,7 +26,7 @@ async def embed_texts(texts: list[str]) -> list[list[float]]:
     client = _client()
     try:
         response = await client.embeddings.create(
-            model=settings.embedding_model,
+            model=settings.azure_openai_embedding_deployment,
             input=texts,
             dimensions=settings.embedding_dimensions,
         )

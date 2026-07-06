@@ -4,7 +4,6 @@ from typing import Sequence, Union
 
 import sqlalchemy as sa
 from alembic import op
-from pgvector.sqlalchemy import Vector
 from sqlalchemy.dialects import postgresql
 
 revision: str = "0001_initial_schema"
@@ -31,7 +30,6 @@ ingest_job_status = postgresql.ENUM(
 
 
 def upgrade() -> None:
-    op.execute("CREATE EXTENSION IF NOT EXISTS vector")
     op.execute(
         """
         DO $$ BEGIN
@@ -69,7 +67,6 @@ def upgrade() -> None:
         sa.Column("document_id", sa.UUID(), nullable=False),
         sa.Column("chunk_index", sa.Integer(), nullable=False),
         sa.Column("content", sa.Text(), nullable=False),
-        sa.Column("embedding", Vector(1536), nullable=True),
         sa.Column("metadata_json", postgresql.JSONB(), nullable=True),
         sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
         sa.ForeignKeyConstraint(["document_id"], ["documents.id"], ondelete="CASCADE"),
@@ -117,4 +114,3 @@ def downgrade() -> None:
     op.drop_table("documents")
     op.execute("DROP TYPE IF EXISTS ingest_job_status")
     op.execute("DROP TYPE IF EXISTS document_status")
-    op.execute("DROP EXTENSION IF EXISTS vector")
