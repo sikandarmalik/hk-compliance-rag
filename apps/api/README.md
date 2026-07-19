@@ -1,6 +1,8 @@
 # HK Compliance RAG — API
 
-FastAPI backend for the compliance RAG platform.
+FastAPI backend and ARQ worker for the HK Compliance RAG project.
+
+This package is the current core deliverable of the repository: document registry, PDF ingest, Azure AI Search indexing, cited chat, Content Safety gating, readiness checks, and audit logging. The frontend, production deployment, enterprise auth, observability dashboards, and eval CI gates are planned in later phases from the root roadmap.
 
 ## Run via Docker (recommended)
 
@@ -11,8 +13,6 @@ cd infra
 cp .env.example .env
 docker compose up -d --build
 ```
-
-Or from the monorepo root: `pnpm hk-rag:up`
 
 ## Run locally (Python 3.11+)
 
@@ -34,9 +34,23 @@ curl http://localhost:8000/health
 curl http://localhost:8000/ready
 ```
 
+`/health` confirms the API process is running. `/ready` reports dependency posture for Postgres, Redis, Blob Storage, Azure AI Search, Azure OpenAI, and Content Safety.
+
 ## Tests
 
 ```bash
 pytest
 ruff check .
 ```
+
+## Main Modules
+
+- `app/routes/`: HTTP API surface for health, documents, ingest jobs, embed triggers, and chat.
+- `app/ingest/`: PDF parsing, chunking, and ingest orchestration.
+- `app/embed/`: batch embedding and Azure AI Search indexing/reconciliation.
+- `app/chat/`: retrieval, prompt assembly, abstain logic, citations, and audit writes.
+- `app/storage/`: Azure Blob key conventions, upload/download, and SAS preview URLs.
+- `app/search/`: Azure AI Search index lifecycle, document upserts, hybrid retrieval, and issuer filters.
+- `app/llm/`: Azure OpenAI chat plus Azure Content Safety integration.
+- `app/db/`: SQLAlchemy models, repositories, sessions, and Alembic migrations.
+- `app/worker/`: ARQ task registration and retry wrappers.

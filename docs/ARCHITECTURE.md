@@ -1,25 +1,27 @@
 # Architecture
 
-HK Compliance RAG — platform-ready MVP on public HKMA/SFC regulatory documents.
+HK Compliance RAG — Azure-focused backend MVP for cited compliance retrieval over public HKMA/SFC regulatory documents.
 
 ## Overview
 
-A compliance research assistant that answers questions with mandatory citations from a curated public corpus. Built for platform teams to fork, swap corpus/auth, and extend.
+A compliance research assistant backend that answers questions with mandatory citations from a curated public corpus. The current repository demonstrates the backend/platform layer: document registry, PDF ingest, Azure AI Search indexing, governed chat, safety gates, audit evidence, and reconciliation tooling.
+
+The project is active and intentionally phased. The backend MVP is complete through Phase 3B; Phase 4 retrieval governance is next. The target completion window for the portfolio end-to-end version is 08/2026, covering frontend, retrieval governance, eval checks, and deployment documentation. Production banking controls remain documented gaps, not implied finished work.
 
 ## Components
 
-| Layer | Technology | Role |
-|-------|------------|------|
-| Web | Next.js 15 | Chat UI, citations, admin |
-| API | FastAPI | `/v1/chat`, ingest, readiness, audit |
-| Worker | ARQ + Redis | Async PDF ingest + Azure AI Search indexing |
-| Storage | Azure Blob Storage | Raw + processed documents |
-| Retrieval | Azure AI Search | Hybrid vector + semantic ranker retrieval |
-| LLM | Azure OpenAI | Embeddings + cited answer generation |
-| Safety | Azure Content Safety | Deterministic abstain on unsafe input/output |
-| Database | Postgres | Metadata, chunks, audit, Search indexing state |
-| Observability | Langfuse + structlog | Traces and logs |
-| Eval | RAGAS + CI | Quality gate on PRs |
+| Layer | Technology | Status | Role |
+|-------|------------|--------|------|
+| API | FastAPI | Built | `/v1/chat`, documents, ingest/embed triggers, readiness, audit |
+| Worker | ARQ + Redis | Built | Async PDF ingest and Azure AI Search indexing |
+| Storage | Azure Blob Storage / Azurite | Built | Raw PDFs, processed chunks, preview URLs |
+| Retrieval | Azure AI Search | Built | Hybrid vector + keyword + semantic ranker retrieval |
+| LLM | Azure OpenAI | Built | Embeddings and cited answer generation |
+| Safety | Azure Content Safety | Built | Deterministic abstain/block on unsafe input/output |
+| Database | Postgres | Built | Metadata, chunks, ingest jobs, audit, Search indexing state |
+| Web | Next.js 15 | Planned Phase 5 | Chat UI, citations panel, admin workflows |
+| Observability | Langfuse + structlog | Planned Phase 6 | Traces, dashboards, operational diagnostics |
+| Eval | RAGAS + CI | Planned Phase 7 | Golden-set quality gate on PRs |
 
 ## Data flow
 
@@ -30,7 +32,7 @@ User query → Content Safety → hybrid retrieve (vector + keyword + semantic r
            → reranker threshold → Azure OpenAI answer → Content Safety → citations + audit
 ```
 
-## Phase status
+## Phase Status
 
 - [x] Phase 0: Scaffold (docker-compose, /health, /ready, Alembic schema)
 - [x] Phase 1: Storage foundation (Blob upload, document registry, SAS preview)
@@ -38,13 +40,13 @@ User query → Content Safety → hybrid retrieve (vector + keyword + semantic r
 - [x] Legacy Phase 2B/3: Retired OpenAI + pgvector + S3-compatible implementation
 - [x] Phase 3A: Azure platform migration (Blob, Azure OpenAI, Azure AI Search, Content Safety hook)
 - [x] Phase 3B: Azure stabilization (readiness, safety posture, audit evidence, Search reconciliation)
-- [ ] Phase 4: Retrieval governance (issuer filters, eval thresholds, prompt-injection red-team; see `docs/RETRIEVAL_GOVERNANCE.md`)
-- [ ] Phase 5: Frontend
-- [ ] Phase 6: Observability + ops
-- [ ] Phase 7: Eval + CI gate
-- [ ] Phase 8: Deploy
+- [ ] Phase 4: Retrieval governance (issuer/persona scopes, threshold calibration, prompt-injection red-team; see `docs/RETRIEVAL_GOVERNANCE.md`)
+- [ ] Phase 5: Frontend (chat UI, citations panel, document/admin workflow)
+- [ ] Phase 6: Observability + ops (traces, dashboards, runbooks)
+- [ ] Phase 7: Eval + CI gate (golden questions, retrieval regression thresholds)
+- [ ] Phase 8: Deployable Azure reference architecture
 
-## Phase 3B stabilization baseline
+## Current Backend Baseline
 
 Phase 3B exists because the Azure migration changed the trust boundary. The app now depends on a derived Azure AI Search index rather than Postgres vectors, so production-pattern controls are needed before more product surface is added.
 
@@ -53,7 +55,18 @@ Phase 3B exists because the Azure migration changed the trust boundary. The app 
 - Chat audit logs store outcome, abstain reason, safety category, and retrieval evidence.
 - `scripts/reconcile_search.py` reports or repairs drift between Postgres chunk rows and Azure AI Search documents.
 
-## Current request flow
+## Not Yet Production Complete
+
+The repository is explicit about remaining enterprise gaps:
+
+- No real SSO/RBAC yet; persona and issuer scope are represented through request/header fields.
+- No frontend yet; API and worker are the current deliverables.
+- No production deployment automation, private networking, Key Vault integration, rate limiting, or DR runbooks.
+- No production-sized eval gate yet; Phase 4/7 cover retrieval calibration and CI quality checks.
+
+See `docs/PRODUCTION_GAPS.md` for the full list.
+
+## Current Request Flow
 
 ```mermaid
 flowchart LR
@@ -67,7 +80,7 @@ flowchart LR
   audit --> response["Answer, citations, outcome"]
 ```
 
-## Azure service wrappers
+## Azure Service Wrappers
 
 | Module | Responsibility |
 |--------|----------------|
@@ -78,10 +91,10 @@ flowchart LR
 | `app/llm/content_safety.py` | Azure Content Safety abstain gate + degraded-mode posture |
 | `app/embed/pipeline.py` | Embed batches + Search/Postgres reconciliation |
 
-## Design references
+## Design References
 
 - shadcn AI RAG Search (split panel layout)
 - Glean / Harvey citation UX
 - HKMA institutional tone (navy/slate palette)
 
-See `docs/ui-references/` (Phase 5) for screenshots.
+UI implementation is planned for Phase 5.

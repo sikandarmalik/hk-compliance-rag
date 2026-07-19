@@ -1,8 +1,8 @@
-# Production Gaps (v2)
+# Production Gaps and Deferred Work
 
-Items intentionally deferred from MVP. Documented to show enterprise awareness — not faked in v1.
+Items intentionally deferred from the backend MVP. Documented to show enterprise awareness without pretending this portfolio project is already a deployed bank platform.
 
-Phase 3B closes portfolio hardening gaps introduced by the Azure refactor: readiness posture, Content Safety fail-closed behavior, richer audit evidence, and Search/Postgres reconciliation. The items below remain true bank-production gaps.
+The repository is complete through the Phase 3B backend baseline: readiness posture, Content Safety fail-closed behavior outside development, richer audit evidence, and Search/Postgres reconciliation. The items below remain true bank-production gaps and are candidates for later phases after retrieval governance, frontend, eval, and deployment work.
 
 ## Authentication & access
 
