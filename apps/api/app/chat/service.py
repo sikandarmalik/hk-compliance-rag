@@ -3,6 +3,7 @@ from time import perf_counter
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.chat.errors import ChatError
+from app.chat.policy import RetrievalPolicy, resolve_retrieval_policy
 from app.chat.prompt import PROMPT_VERSION, build_chat_messages
 from app.chat.types import RetrievedChunk
 from app.config import settings
@@ -18,7 +19,11 @@ _ABSTAIN_ANSWER = (
     "I do not have enough indexed source material to answer this question with citations."
 )
 _CONTENT_SAFETY_ABSTAIN = (
-    "I cannot provide a response because the request or generated content failed Azure Content Safety checks."
+    "I cannot provide a response because the request or generated content failed "
+    "Azure Content Safety checks."
+)
+_ACCESS_SCOPE_ABSTAIN = (
+    "I do not have access to any issuer-scoped source material for this request."
 )
 _OUTCOME_ANSWERED = "answered"
 _OUTCOME_ABSTAINED = "abstained"
@@ -27,6 +32,10 @@ _OUTCOME_BLOCKED = "blocked"
 
 async def answer_question(*, session: AsyncSession, request: ChatRequest) -> ChatResponse:
     started = perf_counter()
+    retrieval_policy = resolve_retrieval_policy(
+        persona=request.persona,
+        requested_issuers=request.allowed_issuers,
+    )
 
     if settings.chat_abstain_on_content_safety:
         safe, category = await analyze_text_safety(request.question)
@@ -41,9 +50,27 @@ async def answer_question(*, session: AsyncSession, request: ChatRequest) -> Cha
                 outcome=_OUTCOME_BLOCKED,
                 abstain_reason="content_safety",
                 safety_category=category,
+                retrieval_policy=retrieval_policy,
             )
 
-    retrieved_chunks = await _retrieve_chunks(request=request)
+    if retrieval_policy.access_denied:
+        return await _abstain_response(
+            session=session,
+            request=request,
+            answer=_ACCESS_SCOPE_ABSTAIN,
+            chunks=[],
+            retrieved_chunks=[],
+            started=started,
+            outcome=_OUTCOME_ABSTAINED,
+            abstain_reason="access_scope_empty",
+            safety_category=None,
+            retrieval_policy=retrieval_policy,
+        )
+
+    retrieved_chunks = await _retrieve_chunks(
+        request=request,
+        allowed_issuers=retrieval_policy.allowed_issuers,
+    )
     chunks = _filter_by_reranker_score(retrieved_chunks)
 
     if not chunks:
@@ -58,6 +85,7 @@ async def answer_question(*, session: AsyncSession, request: ChatRequest) -> Cha
             outcome=_OUTCOME_ABSTAINED,
             abstain_reason=abstain_reason,
             safety_category=None,
+            retrieval_policy=retrieval_policy,
         )
 
     messages = build_chat_messages(question=request.question, chunks=chunks)
@@ -74,6 +102,7 @@ async def answer_question(*, session: AsyncSession, request: ChatRequest) -> Cha
             outcome=_OUTCOME_ABSTAINED,
             abstain_reason="model_abstain",
             safety_category=None,
+            retrieval_policy=retrieval_policy,
         )
 
     if settings.chat_abstain_on_content_safety:
@@ -89,13 +118,14 @@ async def answer_question(*, session: AsyncSession, request: ChatRequest) -> Cha
                 outcome=_OUTCOME_BLOCKED,
                 abstain_reason="content_safety",
                 safety_category=category,
+                retrieval_policy=retrieval_policy,
             )
 
     latency_ms = int((perf_counter() - started) * 1000)
     citations = [_citation_from_chunk(chunk) for chunk in chunks]
     await AuditLogRepository(session).create(
         query=request.question,
-        persona=request.persona,
+        persona=retrieval_policy.persona,
         chunk_ids=[str(chunk.chunk_id) for chunk in chunks],
         prompt_version=PROMPT_VERSION,
         latency_ms=latency_ms,
@@ -104,6 +134,7 @@ async def answer_question(*, session: AsyncSession, request: ChatRequest) -> Cha
             request=request,
             retrieved_chunks=retrieved_chunks,
             qualified_chunks=chunks,
+            retrieval_policy=retrieval_policy,
         ),
     )
 
@@ -116,7 +147,11 @@ async def answer_question(*, session: AsyncSession, request: ChatRequest) -> Cha
     )
 
 
-async def _retrieve_chunks(*, request: ChatRequest) -> list[RetrievedChunk]:
+async def _retrieve_chunks(
+    *,
+    request: ChatRequest,
+    allowed_issuers: list[str] | None,
+) -> list[RetrievedChunk]:
     try:
         query_embedding = (await embed_texts([request.question]))[0]
     except IngestError as exc:
@@ -133,7 +168,7 @@ async def _retrieve_chunks(*, request: ChatRequest) -> list[RetrievedChunk]:
         question=request.question,
         query_vector=query_embedding,
         top_k=request.top_k,
-        allowed_issuers=request.allowed_issuers,
+        allowed_issuers=allowed_issuers,
     )
 
 
@@ -158,11 +193,12 @@ async def _abstain_response(
     outcome: str,
     abstain_reason: str | None,
     safety_category: str | None,
+    retrieval_policy: RetrievalPolicy,
 ) -> ChatResponse:
     latency_ms = int((perf_counter() - started) * 1000)
     await AuditLogRepository(session).create(
         query=request.question,
-        persona=request.persona,
+        persona=retrieval_policy.persona,
         chunk_ids=[str(chunk.chunk_id) for chunk in chunks],
         prompt_version=PROMPT_VERSION,
         latency_ms=latency_ms,
@@ -173,6 +209,7 @@ async def _abstain_response(
             request=request,
             retrieved_chunks=retrieved_chunks,
             qualified_chunks=chunks,
+            retrieval_policy=retrieval_policy,
         ),
     )
     return ChatResponse(
@@ -207,10 +244,12 @@ def _retrieval_metadata(
     request: ChatRequest,
     retrieved_chunks: list[RetrievedChunk],
     qualified_chunks: list[RetrievedChunk],
+    retrieval_policy: RetrievalPolicy,
 ) -> dict:
     return {
         "requested_top_k": request.top_k,
         "allowed_issuers": request.allowed_issuers,
+        "retrieval_policy": retrieval_policy.audit_metadata(),
         "retrieved_count": len(retrieved_chunks),
         "qualified_count": len(qualified_chunks),
         "retrieved_chunks": [_chunk_metadata(chunk) for chunk in retrieved_chunks],

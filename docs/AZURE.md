@@ -42,7 +42,7 @@ Chat retrieval uses Azure AI Search with:
 2. **Keyword query** over `content`
 3. **Semantic ranker** (`@search.reranker_score`)
 4. **Deterministic abstain** when reranker score is below `CHAT_ABSTAIN_MIN_RERANKER_SCORE`
-5. Optional **issuer filters** from `allowed_issuers` / `X-Allowed-Issuers`
+5. **Issuer filters** resolved from persona policy plus `allowed_issuers` / `X-Allowed-Issuers`
 
 Chat responses include:
 - `outcome`: `answered`, `abstained`, or `blocked`

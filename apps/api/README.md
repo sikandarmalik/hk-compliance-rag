@@ -43,12 +43,21 @@ pytest
 ruff check .
 ```
 
+## Retrieval Governance Eval
+
+```bash
+python scripts/evaluate_retrieval.py
+```
+
+The eval runner uses `evals/retrieval_golden.json` and calls the live chat stack, so it requires the same configured Postgres, Azure OpenAI, Azure AI Search, and Content Safety posture as `/v1/chat`.
+
 ## Main Modules
 
 - `app/routes/`: HTTP API surface for health, documents, ingest jobs, embed triggers, and chat.
 - `app/ingest/`: PDF parsing, chunking, and ingest orchestration.
 - `app/embed/`: batch embedding and Azure AI Search indexing/reconciliation.
 - `app/chat/`: retrieval, prompt assembly, abstain logic, citations, and audit writes.
+- `app/evaluation/`: lightweight retrieval governance scoring helpers.
 - `app/storage/`: Azure Blob key conventions, upload/download, and SAS preview URLs.
 - `app/search/`: Azure AI Search index lifecycle, document upserts, hybrid retrieval, and issuer filters.
 - `app/llm/`: Azure OpenAI chat plus Azure Content Safety integration.

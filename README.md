@@ -2,13 +2,13 @@
 
 Azure-focused compliance RAG backend for public HKMA/SFC regulatory documents.
 
-This repository is an active portfolio-grade engineering project. The backend MVP is complete through **Phase 3B**: document registry, async PDF ingest, Azure AI Search indexing, cited chat responses, abstain logic, Content Safety checks, readiness posture, audit evidence, and Search/Postgres reconciliation. The next work is **Phase 4 retrieval governance**, followed by frontend, observability, eval CI, and deployment hardening.
+This repository is an active portfolio-grade engineering project. The backend MVP is complete through **Phase 3B**: document registry, async PDF ingest, Azure AI Search indexing, cited chat responses, abstain logic, Content Safety checks, readiness posture, audit evidence, and Search/Postgres reconciliation. **Phase 4 retrieval governance** is in progress, followed by frontend, observability, eval CI, and deployment hardening.
 
 It is not presented as a deployed bank product. Enterprise auth, private networking, production eval gates, formal security review, and deployment automation are intentionally tracked as future work in [`docs/PRODUCTION_GAPS.md`](./docs/PRODUCTION_GAPS.md).
 
 ## Current Status
 
-**Current phase:** Backend MVP complete through Phase 3B; Phase 4 governance hardening is next.
+**Current phase:** Backend MVP complete through Phase 3B; Phase 4 governance hardening is in progress.
 
 **Target completion window:** 08/2026 for the portfolio end-to-end version, including frontend, retrieval governance, eval checks, and deployment documentation. This is a roadmap target rather than a production SLA.
 
@@ -19,6 +19,8 @@ What shines today:
 - Azure Blob Storage for raw/processed documents, with Azurite for local storage emulation.
 - Azure OpenAI embeddings and chat completions.
 - Azure AI Search hybrid retrieval with vector search, keyword search, semantic ranker, issuer filters, and reranker-based abstain thresholds.
+- Deterministic persona-to-issuer retrieval policy that prevents request filters from broadening known persona scopes.
+- Lightweight golden-set retrieval eval runner for Phase 4 outcome/citation calibration, including prompt-injection seed cases.
 - Azure Content Safety input/output gates with development vs production-like degraded-mode behavior.
 - Postgres metadata, chunks, ingest job state, Search indexing state, and chat audit logs.
 - Retrieval evidence in audit logs, including retrieved chunks, qualified chunks, reranker scores, safety outcomes, and abstain reasons.
@@ -193,7 +195,7 @@ Postgres is the source of truth for documents and chunks. Azure AI Search is a d
 - [x] **Legacy Phase 2B/3:** Earlier OpenAI + pgvector path built and retired.
 - [x] **Phase 3A:** Azure migration to Blob, Azure OpenAI, Azure AI Search, and Content Safety hooks.
 - [x] **Phase 3B:** Stabilized backend RAG baseline: readiness, safety posture, audit evidence, Search reconciliation.
-- [ ] **Phase 4:** Retrieval governance: issuer/persona scopes, threshold calibration, prompt-injection red-team tests.
+- [ ] **Phase 4 (in progress):** Retrieval governance: issuer/persona scopes, threshold calibration, prompt-injection red-team tests.
 - [ ] **Phase 5:** Frontend: chat UI, citations panel, document/admin workflow.
 - [ ] **Phase 6:** Observability and ops: traces, dashboards, structured runbooks.
 - [ ] **Phase 7:** Eval and CI gate: golden questions, retrieval quality checks, regression thresholds.

@@ -6,7 +6,7 @@ HK Compliance RAG — Azure-focused backend MVP for cited compliance retrieval o
 
 A compliance research assistant backend that answers questions with mandatory citations from a curated public corpus. The current repository demonstrates the backend/platform layer: document registry, PDF ingest, Azure AI Search indexing, governed chat, safety gates, audit evidence, and reconciliation tooling.
 
-The project is active and intentionally phased. The backend MVP is complete through Phase 3B; Phase 4 retrieval governance is next. The target completion window for the portfolio end-to-end version is 08/2026, covering frontend, retrieval governance, eval checks, and deployment documentation. Production banking controls remain documented gaps, not implied finished work.
+The project is active and intentionally phased. The backend MVP is complete through Phase 3B; Phase 4 retrieval governance is in progress. The target completion window for the portfolio end-to-end version is 08/2026, covering frontend, retrieval governance, eval checks, and deployment documentation. Production banking controls remain documented gaps, not implied finished work.
 
 ## Components
 
@@ -40,7 +40,7 @@ User query → Content Safety → hybrid retrieve (vector + keyword + semantic r
 - [x] Legacy Phase 2B/3: Retired OpenAI + pgvector + S3-compatible implementation
 - [x] Phase 3A: Azure platform migration (Blob, Azure OpenAI, Azure AI Search, Content Safety hook)
 - [x] Phase 3B: Azure stabilization (readiness, safety posture, audit evidence, Search reconciliation)
-- [ ] Phase 4: Retrieval governance (issuer/persona scopes, threshold calibration, prompt-injection red-team; see `docs/RETRIEVAL_GOVERNANCE.md`)
+- [ ] Phase 4 (in progress): Retrieval governance (issuer/persona scopes, threshold calibration, prompt-injection red-team; see `docs/RETRIEVAL_GOVERNANCE.md`)
 - [ ] Phase 5: Frontend (chat UI, citations panel, document/admin workflow)
 - [ ] Phase 6: Observability + ops (traces, dashboards, runbooks)
 - [ ] Phase 7: Eval + CI gate (golden questions, retrieval regression thresholds)
@@ -52,6 +52,7 @@ Phase 3B exists because the Azure migration changed the trust boundary. The app 
 
 - `/ready` reports Postgres, Redis, Blob Storage, Azure AI Search, Azure OpenAI, and Content Safety posture.
 - Content Safety is allowed to be degraded in development but fails closed when required outside development.
+- A deterministic persona-to-issuer policy narrows retrieval scope before Azure AI Search is queried.
 - Chat audit logs store outcome, abstain reason, safety category, and retrieval evidence.
 - `scripts/reconcile_search.py` reports or repairs drift between Postgres chunk rows and Azure AI Search documents.
 
